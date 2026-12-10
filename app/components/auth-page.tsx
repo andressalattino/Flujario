@@ -1,9 +1,48 @@
-import { SignIn, SignUp } from "@clerk/react-router";
-import type { ReactNode } from "react";
+import { SignIn, SignUp, useAuth, useClerk } from "@clerk/react-router";
+import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Brand } from "./brand";
 import { ThemePicker } from "./theme";
+import { Button } from "./ui/button";
 import { ArrowLeft, LockKeyhole } from "lucide-react";
+
+function ClerkAuthForm({ signup }: { signup: boolean }) {
+  const { isSignedIn } = useAuth();
+  const clerk = useClerk();
+
+  useEffect(() => {
+    if (isSignedIn) window.location.replace(clerk.buildUrlWithAuth("/app"));
+  }, [clerk, isSignedIn]);
+
+  if (isSignedIn) return <p role="status">Abriendo tu panel de Flujario…</p>;
+
+  const fallback = (
+    <div className="auth-pending">
+      <h2>{signup ? "Creá tu cuenta en Flujario" : "Iniciá sesión en Flujario"}</h2>
+      <p role="status">Podés continuar con Google mientras se carga el formulario de Clerk.</p>
+      <Button asChild>
+        <Link reloadDocument to="/ingresar-con-google">
+          Continuar con Google
+        </Link>
+      </Button>
+    </div>
+  );
+  // El adaptador de Clerk reenvía fallback al componente de React, aunque su tipo todavía lo omite.
+  const clerkOptions = { fallback, oauthFlow: "redirect" as const };
+
+  return signup ? (
+    <SignUp {...clerkOptions} routing="path" path="/crear-cuenta" signInUrl="/iniciar-sesion" />
+  ) : (
+    <SignIn
+      {...clerkOptions}
+      routing="path"
+      path="/iniciar-sesion"
+      signUpUrl="/crear-cuenta"
+      withSignUp
+    />
+  );
+}
+
 export function AuthPage({
   enabled,
   signup = false,
@@ -36,12 +75,7 @@ export function AuthPage({
         </div>
         <div className="grid min-w-0 justify-items-center gap-4">
           {enabled ? (
-            (children ??
-            (signup ? (
-              <SignUp routing="path" path="/crear-cuenta" signInUrl="/iniciar-sesion" />
-            ) : (
-              <SignIn routing="path" path="/iniciar-sesion" signUpUrl="/crear-cuenta" />
-            )))
+            (children ?? <ClerkAuthForm signup={signup} />)
           ) : (
             <div className="auth-pending">
               <LockKeyhole size={28} strokeWidth={1.2} />

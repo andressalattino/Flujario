@@ -43,7 +43,7 @@ export default function Home() {
         <div className="site-header-actions">
           <ThemePicker />
           <Button asChild size="sm">
-            <Link to="/ingresar-con-google">
+            <Link reloadDocument to="/iniciar-sesion">
               Iniciar sesión <ArrowUpRight />
             </Link>
           </Button>
@@ -362,7 +362,7 @@ export default function Home() {
         <span>Tu dinero, a tu ritmo.</span>
         <nav className="site-footer-links" aria-label="Enlaces de Flujario">
           <Link to="/privacidad">Privacidad</Link>
-          <Link to="/ingresar-con-google">
+          <Link reloadDocument to="/iniciar-sesion">
             Iniciar sesión <ArrowUpRight size={14} />
           </Link>
         </nav>
