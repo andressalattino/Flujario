@@ -433,7 +433,7 @@
   cursor: pointer;
   color: var(--chat-accent);
 }
-.chat-report-table > div {
+.chat-report-scroll {
   max-height: 220px;
   overflow: auto;
   overscroll-behavior: contain;

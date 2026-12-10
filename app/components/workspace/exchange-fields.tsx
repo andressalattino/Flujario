@@ -35,11 +35,18 @@ export function ExchangeFields({
   const [quoteId, setQuoteId] = useState("");
   const [date, setDate] = useState(asOf);
   const [hint, setHint] = useState("");
-  const rates = useFetcher<{ quotes: ExchangeQuote[]; quoteState: QuoteState }>();
+  const {
+    data: rates,
+    load,
+    state: rateStatus,
+  } = useFetcher<{
+    quotes: ExchangeQuote[];
+    quoteState: QuoteState;
+  }>();
   useEffect(() => {
-    if (!preview) rates.load("/app/cotizaciones/datos");
-  }, [preview]);
-  const quotes = rates.data?.quotes ?? initialQuotes;
+    if (!preview) void load("/app/cotizaciones/datos");
+  }, [preview, load]);
+  const quotes = rates?.quotes ?? initialQuotes;
   const pair = exchangePair(from, to);
   const references =
     from === "ARS" || to === "ARS"
@@ -150,7 +157,7 @@ export function ExchangeFields({
             : []),
         ]}
       />
-      {rates.state !== "idle" && (
+      {rateStatus !== "idle" && (
         <p className="field-hint" role="status">
           Consultando referencias… Podés ingresar tu cotización.
         </p>

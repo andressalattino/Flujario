@@ -93,7 +93,8 @@ export function parseWikiCatalog(raw: unknown, id: StockIndexId, now = new Date(
         !/^[A-Z][A-Z0-9.]{0,14}$/.test(symbol) ||
         !name ||
         name.length > 160 ||
-        /[<>\[\]{}|\x00-\x1f]/.test(name)
+        /[<>\[\]{}|]/.test(name) ||
+        Array.from(name).some((character) => character.charCodeAt(0) < 32)
       )
         throw Error("Símbolo o nombre no admitido.");
       return { symbol, name };

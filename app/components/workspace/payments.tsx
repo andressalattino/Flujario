@@ -49,7 +49,7 @@ export function Payments({
           onChange={(value) => updateParam("mes", value === snapshot.asOf.slice(0, 7) ? "" : value)}
         />
       )}
-      <div className="section-tabs" aria-label="Estado de los pagos">
+      <fieldset className="section-tabs min-w-0" aria-label="Estado de los pagos">
         {[
           ["pending", "Pendientes"],
           ["paid", "Pagados"],
@@ -57,6 +57,7 @@ export function Payments({
           ["previous", "Meses anteriores"],
         ].map(([key, title]) => (
           <button
+            type="button"
             key={key}
             aria-pressed={filter === key}
             className={filter === key ? "active" : ""}
@@ -65,7 +66,7 @@ export function Payments({
             {title}
           </button>
         ))}
-      </div>
+      </fieldset>
       <section className="data-panel">
         {payments.length ? (
           <>

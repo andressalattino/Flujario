@@ -111,9 +111,10 @@ export function duplicateStatementKeys(rows: StatementRowInput[], previous: Comp
     previous.filter((r) => r.kind === "income" || r.kind === "expense").map(statementMatchKey),
   );
   const counts = new Map<string, number>();
-  rows.forEach((r) =>
-    counts.set(statementMatchKey(r), (counts.get(statementMatchKey(r)) ?? 0) + 1),
-  );
+  for (const row of rows) {
+    const key = statementMatchKey(row);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
   return new Set(
     rows
       .filter(

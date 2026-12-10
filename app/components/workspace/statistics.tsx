@@ -81,12 +81,7 @@ function PeriodChart({
           </ul>
         )}
       </figcaption>
-      <div
-        className="statistics-plot-scroll"
-        role="region"
-        aria-label={`${title}. Vista desplazable`}
-        tabIndex={0}
-      >
+      <ScrollableRegion className="statistics-plot-scroll" label={`${title}. Vista desplazable`}>
         <div className="statistics-period-plot" aria-hidden="true">
           {periods.map((period) => (
             <div className="statistics-plot-period" key={period.period}>
@@ -130,7 +125,7 @@ function PeriodChart({
             </div>
           ))}
         </div>
-      </div>
+      </ScrollableRegion>
     </figure>
   );
 }
@@ -307,11 +302,9 @@ export function Statistics({
               </div>
               <details className="statistics-details">
                 <summary>Ver importes por período</summary>
-                <div
+                <ScrollableRegion
                   className="statistics-plot-scroll"
-                  role="region"
-                  aria-label="Importes por período. Tabla desplazable"
-                  tabIndex={0}
+                  label="Importes por período. Tabla desplazable"
                 >
                   <table>
                     <thead>
@@ -333,7 +326,7 @@ export function Statistics({
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ScrollableRegion>
               </details>
               <p className="statistics-method">
                 Se muestran períodos con movimientos registrados dentro de las fechas elegidas. El
@@ -347,3 +340,4 @@ export function Statistics({
     </div>
   );
 }
+import { ScrollableRegion } from "../ui/scrollable-region";

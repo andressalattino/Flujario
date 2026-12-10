@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useResolvedTheme } from "../theme";
 import { ExternalLink, RotateCcw } from "lucide-react";
 import { Button } from "../ui/button";
+import { ScrollableRegion } from "../ui/scrollable-region";
 import {
   marketWidgetAttributes,
   TRADINGVIEW_MARKET_MODULE,
@@ -60,10 +61,10 @@ export function MarketWidget({
   const theme = useResolvedTheme();
   const [status, setStatus] = useState<"loading" | "module-ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
-  const host = useRef<HTMLDivElement>(null);
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
   const symbolKey = symbols.join(",");
   useEffect(() => {
-    if (!host.current || !theme || !symbolKey) return;
+    if (!host || !theme || !symbolKey) return;
     setStatus("loading");
     let disposed = false;
     const widget = document.createElement(widgetTag(compact));
@@ -71,7 +72,7 @@ export function MarketWidget({
       marketWidgetAttributes({ symbols: symbolKey.split(","), view, theme, compact }),
     ))
       widget.setAttribute(key, value);
-    host.current.replaceChildren(widget);
+    host.replaceChildren(widget);
     loadMarketModule(compact)
       .then(() => {
         if (!disposed) setStatus("module-ready");
@@ -83,7 +84,7 @@ export function MarketWidget({
       disposed = true;
       widget.remove();
     };
-  }, [symbolKey, theme, view, compact, attempt]);
+  }, [host, symbolKey, theme, view, compact]);
   if (!symbols.length)
     return (
       <p className="market-widget-note">
@@ -97,19 +98,14 @@ export function MarketWidget({
           Deslizá la tabla hacia los costados para ver todas las columnas.
         </p>
       )}
-      <div
-        className="market-widget-frame"
-        role="group"
-        aria-label={title}
-        tabIndex={compact ? undefined : 0}
-      >
-        <div className="market-widget-host" ref={host} />
+      <ScrollableRegion className="market-widget-frame" label={title} keyboard={!compact}>
+        <div className="market-widget-host" key={attempt} ref={setHost} />
         {status === "loading" && (
           <p className="market-widget-loading" role="status">
             Cargando TradingView…
           </p>
         )}
-      </div>
+      </ScrollableRegion>
       {status === "error" && (
         <div className="market-widget-error" role="status">
           <p>

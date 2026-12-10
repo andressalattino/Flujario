@@ -1,11 +1,27 @@
 import { useId } from "react";
 import { formatMoney } from "~/domain/money";
 import type { FinancialReport } from "~/domain/assistant";
-function FinancialChart({ report }: { report: FinancialReport }) {
+import { ScrollableRegion } from "../ui/scrollable-region";
+
+function reportRows(report: FinancialReport) {
+  const repeats = new Map<string, number>();
+  return report.rows.map((row) => {
+    const content = JSON.stringify([row.label, row.detail, row.amountMinor]);
+    const count = (repeats.get(content) ?? 0) + 1;
+    repeats.set(content, count);
+    return { ...row, key: `${content}:${count}` };
+  });
+}
+
+function FinancialChart({
+  report,
+  entries,
+}: {
+  report: FinancialReport;
+  entries: ReturnType<typeof reportRows>;
+}) {
   const id = useId(),
-    rows = report.rows.filter(
-      (r): r is typeof r & { amountMinor: number } => r.amountMinor !== null,
-    );
+    rows = entries.filter((r): r is typeof r & { amountMinor: number } => r.amountMinor !== null);
   if (!rows.length || report.chart === "none") return null;
   if (report.chart === "line" && rows.length > 1) {
     const amounts = rows.map((r) => BigInt(r.amountMinor)),
@@ -31,11 +47,11 @@ function FinancialChart({ report }: { report: FinancialReport }) {
             strokeLinejoin="round"
             strokeLinecap="round"
           />
-          {amounts.map((v, i) => (
+          {rows.map((row, i) => (
             <circle
-              key={i}
+              key={row.key}
               cx={12 + (i * 276) / (rows.length - 1)}
-              cy={92 - Number(((v - min) * 8000n) / span) / 100}
+              cy={92 - Number(((BigInt(row.amountMinor) - min) * 8000n) / span) / 100}
               r="3"
               className="chat-chart-dot"
             />
@@ -53,8 +69,8 @@ function FinancialChart({ report }: { report: FinancialReport }) {
   }, 1n);
   return (
     <figure className="chat-chart chat-bars" aria-label={`${report.title}: gráfico de barras`}>
-      {rows.slice(0, 8).map((r, i) => (
-        <div className="chat-bar" key={i}>
+      {rows.slice(0, 8).map((r) => (
+        <div className="chat-bar" key={r.key}>
           <div>
             <span>{r.label}</span>
             <strong>{formatMoney(r.amountMinor, report.currency)}</strong>
@@ -76,6 +92,7 @@ function FinancialChart({ report }: { report: FinancialReport }) {
   );
 }
 export function FinancialReportView({ report }: { report: FinancialReport }) {
+  const rows = reportRows(report);
   return (
     <article className="chat-report">
       <div className="chat-report-period">
@@ -85,8 +102,8 @@ export function FinancialReportView({ report }: { report: FinancialReport }) {
       <p>{report.text}</p>
       {!!report.metrics.length && (
         <dl className="chat-metrics">
-          {report.metrics.map((m, i) => (
-            <div key={i}>
+          {report.metrics.map((m) => (
+            <div key={m.label}>
               <dt>{m.label}</dt>
               <dd>
                 {m.amountMinor === null ? "A definir" : formatMoney(m.amountMinor, report.currency)}
@@ -96,11 +113,11 @@ export function FinancialReportView({ report }: { report: FinancialReport }) {
           ))}
         </dl>
       )}
-      <FinancialChart report={report} />
+      <FinancialChart report={report} entries={rows} />
       {!!report.rows.length && (
         <details className="chat-report-table">
           <summary>Ver tabla de detalle · {report.rows.length} filas</summary>
-          <div tabIndex={0} role="region" aria-label={`Detalle de ${report.title}`}>
+          <ScrollableRegion className="chat-report-scroll" label={`Detalle de ${report.title}`}>
             <table>
               <caption className="sr-only">
                 {report.title}, importes en {report.currency}
@@ -112,8 +129,8 @@ export function FinancialReportView({ report }: { report: FinancialReport }) {
                 </tr>
               </thead>
               <tbody>
-                {report.rows.map((r, i) => (
-                  <tr key={i}>
+                {rows.map((r) => (
+                  <tr key={r.key}>
                     <th scope="row">
                       {r.label}
                       {r.detail && <small>{r.detail}</small>}
@@ -127,12 +144,12 @@ export function FinancialReportView({ report }: { report: FinancialReport }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollableRegion>
         </details>
       )}
       <ul className="chat-report-notes">
-        {report.notes.map((note, i) => (
-          <li key={i}>{note}</li>
+        {report.notes.map((note) => (
+          <li key={note}>{note}</li>
         ))}
       </ul>
     </article>

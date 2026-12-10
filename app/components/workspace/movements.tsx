@@ -91,7 +91,7 @@ export function Movements({
             ) : (
               <>
                 Tu saldo inicial ya está listo.{" "}
-                <button className="text-link" onClick={() => open("entry")}>
+                <button type="button" className="text-link" onClick={() => open("entry")}>
                   Anotá el primer movimiento.
                 </button>
               </>

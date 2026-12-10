@@ -3,7 +3,7 @@ import { useResolvedTheme } from "../theme";
 import { ExternalLink } from "lucide-react";
 import { chartConfiguration, tradingviewUrl, type StockCompany } from "~/domain/markets";
 export function StockChart({ company }: { company: StockCompany }) {
-  const host = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLElement>(null);
   const theme = useResolvedTheme();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -53,10 +53,9 @@ export function StockChart({ company }: { company: StockCompany }) {
       </div>
       {url ? (
         <>
-          <div
+          <section
             className="stock-chart-frame"
             ref={host}
-            role="group"
             aria-label={`Gráfico de ${company.name} provisto por TradingView`}
           />
           {failed && (

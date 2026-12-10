@@ -30,7 +30,7 @@ export function BalanceFocus({
         </div>
         <Wallet size={23} strokeWidth={1.3} />
       </div>
-      <div className="balance-view-controls" aria-label="Saldos visibles">
+      <fieldset className="balance-view-controls min-w-0" aria-label="Saldos visibles">
         {(
           [
             ["ars", "Pesos"],
@@ -38,11 +38,16 @@ export function BalanceFocus({
             ["both", "Ambos"],
           ] as const
         ).map(([value, label]) => (
-          <button key={value} onClick={() => onView(value)} aria-pressed={view === value}>
+          <button
+            type="button"
+            key={value}
+            onClick={() => onView(value)}
+            aria-pressed={view === value}
+          >
             {label}
           </button>
         ))}
-      </div>
+      </fieldset>
       <div className="balance-amounts">
         {currencies.map((currency) => {
           const summary = summarize(snapshot, currency);

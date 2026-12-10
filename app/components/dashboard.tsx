@@ -12,7 +12,7 @@ import { ExchangeFields } from "./workspace/exchange-fields";
 import { Quotes } from "./workspace/quotes";
 import { Statistics } from "./workspace/statistics";
 import { availableCurrencies, currencyOptions, isCurrency } from "~/domain/currencies";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from "react";
 import { ThemePicker } from "./theme";
 import { balanceView } from "./workspace/balance-focus";
 import {
@@ -91,12 +91,15 @@ export function Dashboard({
   const currency: Currency =
     isCurrency(requested) && owned.includes(requested) ? requested : (owned[0] ?? "ARS");
   const base = preview ? "/vista-previa" : "/app";
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuSection, setMenuSection] = useState<Section | null>(null);
+  const menuOpen = menuSection === section;
   const menuId = useId();
   const menuButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => setMenuOpen(false), [section]);
+  useEffect(() => {
+    if (menuSection && menuSection !== section) setMenuSection(null);
+  }, [menuSection, section]);
   function closeMenu() {
-    setMenuOpen(false);
+    setMenuSection(null);
     menuButton.current?.focus({ preventScroll: true });
   }
   const [modal, setModal] = useState<Modal>(null);
@@ -113,32 +116,34 @@ export function Dashboard({
     setRequestKey(crypto.randomUUID());
     setModal(value);
   };
-  useEffect(() => {
-    if (fetcher.state !== "idle" || !fetcher.data) return;
-    if (fetcher.data.ok) {
+  const showSaveResult = useEffectEvent((result: Result) => {
+    if (result.ok) {
       setModal(null);
-      setNotice(fetcher.data.message || "Guardado. Tu información está actualizada.");
+      setNotice(result.message || "Guardado. Tu información está actualizada.");
       setError(null);
-      if (fetcher.data.nextCurrency) updateParam("moneda", fetcher.data.nextCurrency);
+      if (result.nextCurrency) updateParam("moneda", result.nextCurrency);
     } else {
-      setError(fetcher.data.error);
-      if (fetcher.data.refresh) revalidator.revalidate();
+      setError(result.error);
+      if (result.refresh) void revalidator.revalidate();
     }
+  });
+  useEffect(() => {
+    if (fetcher.state === "idle" && fetcher.data) showSaveResult(fetcher.data);
   }, [fetcher.data, fetcher.state]);
+  const newsAsOf = snapshot.news?.asOf;
   const waitingForNews = snapshot.news?.sources.some(
     (source) =>
       !source.lastSuccessAt && (source.status === "idle" || source.status === "refreshing"),
   );
   useEffect(() => {
-    if (preview && (newsExample || !snapshot.news)) return;
+    if (preview && (newsExample || !newsAsOf)) return;
     const refreshDate = () => {
       if (
         document.visibilityState === "visible" &&
         ((!preview && today() !== snapshot.asOf) ||
           ((section === "resumen" || section === "noticias") &&
-            snapshot.news &&
-            Date.now() - Date.parse(snapshot.news.asOf) >=
-              (waitingForNews ? 15000 : 30 * 60 * 1000))) &&
+            newsAsOf &&
+            Date.now() - Date.parse(newsAsOf) >= (waitingForNews ? 15000 : 30 * 60 * 1000))) &&
         revalidator.state === "idle"
       )
         revalidator.revalidate();
@@ -151,15 +156,7 @@ export function Dashboard({
       window.removeEventListener("focus", refreshDate);
       document.removeEventListener("visibilitychange", refreshDate);
     };
-  }, [
-    preview,
-    newsExample,
-    snapshot.asOf,
-    snapshot.news?.asOf,
-    waitingForNews,
-    section,
-    revalidator,
-  ]);
+  }, [preview, newsExample, snapshot.asOf, newsAsOf, waitingForNews, section, revalidator]);
   function updateParam(key: string, value: string) {
     // El snapshot ya incluye todas las monedas del dueño. Selector y cifras
     // cambian juntos, sin esperar a que termine la navegación de la URL.
@@ -277,7 +274,7 @@ export function Dashboard({
           className="sidebar-menu-toggle"
           aria-expanded={menuOpen}
           aria-controls={menuId}
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={() => setMenuSection(menuOpen ? null : section)}
         >
           {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           <span>{menuOpen ? "Cerrar menú" : "Menú"}</span>

@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { Wallet, ArrowUpRight, ArrowDownLeft, ArrowLeftRight } from "lucide-react";
 import { Input } from "../ui/input";
 import { entryDisplay, type Entry } from "~/domain/finance";
@@ -9,12 +9,15 @@ import { MobileEntries } from "./mobile-data";
 export function Field({
   label,
   name,
+  id,
   ...props
 }: ComponentProps<typeof Input> & { label: string; name: string }) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
   return (
-    <label className="field">
+    <label className="field" htmlFor={inputId}>
       <span>{label}</span>
-      <Input name={name} {...props} />
+      <Input name={name} id={inputId} {...props} />
     </label>
   );
 }

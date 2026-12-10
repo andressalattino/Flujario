@@ -72,24 +72,30 @@ export function News({ snapshot, preview = false }: { snapshot: Snapshot; previe
         </p>
       )}
       <div className="financial-news-filters">
-        <div className="news-period-tabs" aria-label="Período de noticias">
+        <fieldset className="news-period-tabs min-w-0" aria-label="Período de noticias">
           <button
+            type="button"
             aria-pressed={query.saved === "no" && query.period === "daily"}
             onClick={() => change({ edicion: "diaria", guardadas: null })}
           >
             Hoy
           </button>
           <button
+            type="button"
             aria-pressed={query.saved === "no" && query.period === "weekly"}
             onClick={() => change({ edicion: "semanal", guardadas: null })}
           >
             De la semana
           </button>
-          <button aria-pressed={query.saved === "yes"} onClick={() => change({ guardadas: "si" })}>
+          <button
+            type="button"
+            aria-pressed={query.saved === "yes"}
+            onClick={() => change({ guardadas: "si" })}
+          >
             <Bookmark size={14} />
             Guardadas
           </button>
-        </div>
+        </fieldset>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -133,6 +139,7 @@ export function News({ snapshot, preview = false }: { snapshot: Snapshot; previe
         </label>
         {(query.source !== "all" || query.search || query.saved === "yes") && (
           <button
+            type="button"
             className="text-link small"
             onClick={() =>
               change({ diario: null, categoria: null, buscar: null, guardadas: null, todas: null })
@@ -157,10 +164,11 @@ export function News({ snapshot, preview = false }: { snapshot: Snapshot; previe
         </p>
       )}
       {busy && (
-        <div className="news-skeletons" aria-label="Cargando noticias">
-          <div />
-          <div />
-          <div />
+        <div className="news-skeletons" role="status">
+          <span className="sr-only">Cargando noticias</span>
+          <div aria-hidden="true" />
+          <div aria-hidden="true" />
+          <div aria-hidden="true" />
         </div>
       )}
       <div className={busy ? "news-results news-results-loading" : "news-results"}>
@@ -231,6 +239,7 @@ export function News({ snapshot, preview = false }: { snapshot: Snapshot; previe
               )}
               {group.total > 5 && query.limit === 5 && (
                 <button
+                  type="button"
                   className="news-show-all text-link"
                   onClick={() => change({ diario: source.id, todas: "si" })}
                 >

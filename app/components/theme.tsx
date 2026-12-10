@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { SunMoon } from "lucide-react";
 
 export type ThemePreference = "light" | "dark" | "system";
@@ -29,7 +37,7 @@ const ThemeContext = createContext<{
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreference] = useState<ThemePreference>("system");
   const current = useRef<ThemePreference>("system");
-  function apply(value: ThemePreference) {
+  const apply = useCallback((value: ThemePreference) => {
     current.current = value;
     setPreference(value);
     document.documentElement.dataset.theme =
@@ -38,7 +46,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           ? "dark"
           : "light"
         : value;
-  }
+  }, []);
   useEffect(() => {
     let saved: ThemePreference = "system";
     try {
@@ -60,7 +68,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       media.removeEventListener("change", system);
       window.removeEventListener("storage", storage);
     };
-  }, []);
+  }, [apply]);
   function change(value: ThemePreference) {
     apply(value);
     try {

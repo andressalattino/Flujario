@@ -28,7 +28,7 @@ export function useScrollReveal() {
     }
     const revealAll = () => {
       if (!motion.matches) return;
-      elements.forEach((element) => element.removeAttribute("data-reveal-state"));
+      for (const element of elements) element.removeAttribute("data-reveal-state");
       observer.disconnect();
     };
     const revealFocused = (event: FocusEvent) => {
@@ -43,7 +43,7 @@ export function useScrollReveal() {
       observer.disconnect();
       motion.removeEventListener("change", revealAll);
       container.removeEventListener("focusin", revealFocused);
-      elements.forEach((element) => element.removeAttribute("data-reveal-state"));
+      for (const element of elements) element.removeAttribute("data-reveal-state");
     };
   }, []);
   return root;

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import { useFetcher, useRevalidator, useSearchParams } from "react-router";
 import { Star, Search, ExternalLink, ChartNoAxesCombined, ArrowDownAZ } from "lucide-react";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
+import { ScrollableRegion } from "../ui/scrollable-region";
 import { Empty } from "./shared";
 import { StockChart } from "./stock-chart";
 import { MarketWidget } from "./market-widget";
@@ -45,17 +46,21 @@ export function Markets({
   const favoriteFetcher = useFetcher<SaveResult>(),
     indexFetcher = useFetcher<SaveResult>();
   const revalidator = useRevalidator();
+  const searchId = useId();
   useEffect(() => setSearch(query), [query]);
   useEffect(() => {
     if (!preview) setLocalFavorites(data.favorites);
   }, [data.favorites, preview]);
   useEffect(() => {
     if (indexFetcher.state === "idle") setIndexId(data.selectedIndex);
-  }, [data.selectedIndex]);
+  }, [data.selectedIndex, indexFetcher.state]);
+  const showFavoriteResult = useEffectEvent((result: SaveResult) => {
+    setError(result.error);
+    if (!result.ok) void revalidator.revalidate();
+  });
   useEffect(() => {
     if (favoriteFetcher.state === "idle" && favoriteFetcher.data) {
-      setError(favoriteFetcher.data.error);
-      if (!favoriteFetcher.data.ok) revalidator.revalidate();
+      showFavoriteResult(favoriteFetcher.data);
     }
   }, [favoriteFetcher.state, favoriteFetcher.data]);
   useEffect(() => {
@@ -63,7 +68,7 @@ export function Markets({
       setError(indexFetcher.data.error);
       setIndexId(data.selectedIndex);
     }
-  }, [indexFetcher.state, indexFetcher.data]);
+  }, [indexFetcher.state, indexFetcher.data, data.selectedIndex]);
   const favorites = preview ? localFavorites : data.favorites;
   const view: MarketSnapshot = { ...data, favorites };
   const descending = params.get("orden") === "nombre-desc";
@@ -135,7 +140,7 @@ export function Markets({
   return (
     <section className="stock-markets" aria-label="Índices y acciones favoritas">
       <div className="stock-index-toolbar">
-        <div className="stock-index-toggle" role="group" aria-label="Índice bursátil">
+        <fieldset className="stock-index-toggle min-w-0" aria-label="Índice bursátil">
           {data.indices.map((i) => (
             <Button
               key={i.id}
@@ -147,7 +152,7 @@ export function Markets({
               {i.name}
             </Button>
           ))}
-        </div>
+        </fieldset>
         <span className="stock-verification">Catálogo consultado el {date(index.verifiedAt)}</span>
       </div>
       <div className="stock-index-intro">
@@ -244,9 +249,8 @@ export function Markets({
         </div>
         {savedCompanies.length ? (
           <>
-            <div
-              className="stock-favorite-options"
-              role="group"
+            <fieldset
+              className="stock-favorite-options min-w-0"
               aria-label="Elegir favorita para el gráfico"
             >
               {savedCompanies.map((c) => (
@@ -265,7 +269,7 @@ export function Markets({
                   {star(c)}
                 </div>
               ))}
-            </div>
+            </fieldset>
             {active && <StockChart key={active.id} company={active} />}
           </>
         ) : (
@@ -286,9 +290,10 @@ export function Markets({
           </span>
         </div>
         <div className="stock-list-controls">
-          <label className="search-field">
+          <label className="search-field" htmlFor={searchId}>
             <Search size={16} />
             <Input
+              id={searchId}
               aria-label="Buscar empresas por nombre o símbolo"
               placeholder="Buscá una empresa o su símbolo…"
               value={search}
@@ -337,9 +342,8 @@ export function Markets({
         {filtered.length ? (
           <>
             <div className="stock-widget-toolbar">
-              <div
-                className="stock-widget-toggle"
-                role="group"
+              <fieldset
+                className="stock-widget-toggle min-w-0"
                 aria-label="Vista de las cotizaciones"
               >
                 <Button
@@ -358,7 +362,7 @@ export function Markets({
                 >
                   Precio y variación diaria
                 </Button>
-              </div>
+              </fieldset>
               <span className="field-hint">
                 {filtered.length} {filtered.length === 1 ? "acción" : "acciones"} · Datos provistos
                 por TradingView
@@ -378,12 +382,7 @@ export function Markets({
                 Marcá las estrellas de Flujario en este catálogo. Se comparten entre los dos índices
                 y aparecen en Resumen.
               </p>
-              <div
-                className="stock-table-scroll"
-                role="region"
-                aria-label="Tabla de empresas"
-                tabIndex={0}
-              >
+              <ScrollableRegion className="stock-table-scroll" label="Tabla de empresas">
                 <table className="stock-table">
                   <caption className="sr-only">
                     Catálogo de empresas del {index.name} para elegir favoritas de Flujario.
@@ -408,7 +407,7 @@ export function Markets({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollableRegion>
               <div className="stock-mobile-list">
                 {filtered.map((c) => (
                   <article key={c.id}>

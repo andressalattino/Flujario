@@ -28,7 +28,7 @@ export function Quotes({ snapshot, preview }: { snapshot: Snapshot; preview: boo
       quoteState.status === "refreshing" ? 2000 : 60000,
     );
     return () => window.clearInterval(timer);
-  }, [preview, quoteState, revalidator]);
+  }, [quoteState, revalidator]);
   return (
     <>
       <div className="quote-toolbar">

@@ -29,7 +29,6 @@ import {
   type StatementMutation,
   type StatementFormat,
   type StatementTarget,
-  type AnalysisLine,
 } from "~/domain/statements";
 import "~/statements.css";
 
@@ -108,6 +107,7 @@ export default function StatementTools({
     optionsRef = useRef<HTMLDetailsElement>(null),
     abortRef = useRef<AbortController | null>(null),
     requestRef = useRef(new Map<Currency, { fingerprint: string; key: string }>());
+  const previousWorkspaceCurrency = useRef(workspaceCurrency);
   const revalidator = useRevalidator();
   const asOf = preview ? today() : snapshot.asOf;
   const automatic = detectedCurrencies !== null;
@@ -118,6 +118,8 @@ export default function StatementTools({
   const rangeKey = `${view}|${currency}|${from}|${to}|${refresh}`;
   const dataReady = preview || (loaded === rangeKey && !loadError);
   useEffect(() => {
+    if (previousWorkspaceCurrency.current === workspaceCurrency) return;
+    previousWorkspaceCurrency.current = workspaceCurrency;
     abortRef.current?.abort();
     setRows([]);
     setGrids([]);
@@ -162,10 +164,22 @@ export default function StatementTools({
         if (!abort.signal.aborted) setLoadError(e.message);
       });
     return () => abort.abort();
-  }, [view, currency, from, to, refresh, preview, asOf]);
-  const ledger = snapshot.entries.filter(
-    (e): e is typeof e & { kind: "income" | "expense" } =>
-      e.kind === "income" || e.kind === "expense",
+  }, [view, currency, from, to, rangeKey, preview, asOf]);
+  const ledger = useMemo(
+    () =>
+      snapshot.entries.filter(
+        (e): e is typeof e & { kind: "income" | "expense" } =>
+          e.kind === "income" || e.kind === "expense",
+      ),
+    [snapshot.entries],
+  );
+  const rawRows = useMemo(
+    () =>
+      grids[sheet]?.rows.slice(0, 60).map((cells, row) => ({
+        number: row + 1,
+        cells: cells.map((value, column) => ({ column: column + 1, value })),
+      })) ?? [],
+    [grids, sheet],
   );
   const targets = [
     ...ledger
@@ -219,7 +233,7 @@ export default function StatementTools({
     try {
       return {
         value: statementAnalysis(
-          ledger as AnalysisLine[],
+          ledger,
           state.history,
           state.breakdowns,
           currency,
@@ -231,7 +245,7 @@ export default function StatementTools({
     } catch {
       return { error: "Los totales superan el límite admitido. Acotá el período." };
     }
-  }, [snapshot.entries, state, currency, from, to, group]);
+  }, [ledger, state, currency, from, to, group]);
   function edit(key: string, patch: Partial<DraftRow>) {
     setRows((old) =>
       old.map((r) =>
@@ -482,7 +496,7 @@ export default function StatementTools({
           {loadError && (
             <p className="form-error" role="alert">
               {loadError}{" "}
-              <button className="text-link" onClick={() => setRefresh((n) => n + 1)}>
+              <button type="button" className="text-link" onClick={() => setRefresh((n) => n + 1)}>
                 Reintentar
               </button>
             </p>
@@ -600,9 +614,8 @@ export default function StatementTools({
                 </Button>
               )}
               {!!detectedCurrencies?.length && (
-                <div
-                  className="statement-currencies"
-                  role="group"
+                <fieldset
+                  className="statement-currencies min-w-0"
                   aria-label="Monedas del resumen de Santander"
                 >
                   {detectedCurrencies.map((code) => {
@@ -620,7 +633,7 @@ export default function StatementTools({
                       </Button>
                     );
                   })}
-                </div>
+                </fieldset>
               )}
               {mapping && grids[sheet] && (
                 <fieldset disabled={busy} className="statement-fieldset statement-mapping">
@@ -722,11 +735,11 @@ export default function StatementTools({
                     <div className="statement-raw">
                       <table>
                         <tbody>
-                          {grids[sheet]!.rows.slice(0, 60).map((r, i) => (
-                            <tr key={i}>
-                              <th>{i + 1}</th>
-                              {r.map((c, j) => (
-                                <td key={j}>{c}</td>
+                          {rawRows.map((row) => (
+                            <tr key={row.number}>
+                              <th>{row.number}</th>
+                              {row.cells.map((cell) => (
+                                <td key={cell.column}>{cell.value}</td>
                               ))}
                             </tr>
                           ))}

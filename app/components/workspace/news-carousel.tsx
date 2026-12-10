@@ -41,14 +41,18 @@ export function NewsCarousel({
         </div>
         <Newspaper size={25} strokeWidth={1.3} />
       </div>
-      <div className="news-cadence" aria-label="Edición de noticias">
-        <button aria-pressed={cadence === "daily"} onClick={() => onCadence("daily")}>
+      <fieldset className="news-cadence min-w-0" aria-label="Edición de noticias">
+        <button type="button" aria-pressed={cadence === "daily"} onClick={() => onCadence("daily")}>
           Del día
         </button>
-        <button aria-pressed={cadence === "weekly"} onClick={() => onCadence("weekly")}>
+        <button
+          type="button"
+          aria-pressed={cadence === "weekly"}
+          onClick={() => onCadence("weekly")}
+        >
           De la semana
         </button>
-      </div>
+      </fieldset>
       <ArticleCarousel
         key={`${cadence}:${edition?.period}:${edition?.articles.map((a) => a.id).join(",")}`}
         edition={edition}
@@ -133,7 +137,7 @@ export function ArticleCarousel({
     setIndex((value) => (value + step + articles.length) % articles.length);
   }
   return (
-    <div
+    <section
       className="article-carousel"
       aria-roledescription="carrusel"
       aria-label="Hasta cinco noticias de economía"
@@ -250,6 +254,6 @@ export function ArticleCarousel({
           </Button>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

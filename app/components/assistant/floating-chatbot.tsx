@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { ChevronRight, LoaderCircle, MessageCircle } from "lucide-react";
 import { Button } from "../ui/button";
+import { ScrollableRegion } from "../ui/scrollable-region";
 import {
   FlujarioAvatar,
   ChatHeader,
@@ -72,12 +73,13 @@ export function FloatingChatbot({
   const [viewport, setViewport] = useState({ height: 0, inset: 0 });
   const panel = useRef<HTMLElement>(null),
     launcher = useRef<HTMLButtonElement>(null),
-    transcript = useRef<HTMLDivElement>(null),
+    transcript = useRef<HTMLElement>(null),
     inputRef = useRef<HTMLTextAreaElement>(null),
     controller = useRef<AbortController | null>(null),
     active = useRef(true),
     sending = useRef(false);
   const choices = currencies.length ? currencies : ["ARS" as const];
+  const availableCurrency = choices.includes(currency) ? currency : (choices[0] ?? "ARS");
   const lastQuestion = useRef<Extract<AssistantRequest, { kind: "question" }> | null>(null);
   const wasOpened = useRef(false);
   useEffect(() => {
@@ -92,8 +94,8 @@ export function FloatingChatbot({
     };
   }, []);
   useEffect(() => {
-    if (!choices.includes(currency)) setCurrency(choices[0]!);
-  }, [currencies, currency]);
+    if (currency !== availableCurrency) setCurrency(availableCurrency);
+  }, [availableCurrency, currency]);
   useEffect(() => {
     if (!open) return;
     panel.current?.focus({ preventScroll: true });
@@ -148,7 +150,7 @@ export function FloatingChatbot({
     };
   }, [open, preview]);
   useEffect(() => {
-    if (open && messages.length)
+    if (open && (messages.length || busy || error))
       transcript.current?.scrollTo({
         top: transcript.current.scrollHeight,
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
@@ -298,13 +300,6 @@ export function FloatingChatbot({
       data-expanded={expanded}
       data-keyboard={viewport.inset > 80 && open}
       style={styles}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && open && !e.defaultPrevented) {
-          e.preventDefault();
-          e.stopPropagation();
-          close();
-        }
-      }}
     >
       {open && (
         <section
@@ -316,6 +311,13 @@ export function FloatingChatbot({
           aria-labelledby={`${id}-title`}
           aria-describedby={`${id}-description`}
           tabIndex={-1}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !event.defaultPrevented) {
+              event.preventDefault();
+              event.stopPropagation();
+              close();
+            }
+          }}
         >
           <ChatHeader
             onClose={close}
@@ -324,12 +326,10 @@ export function FloatingChatbot({
             titleId={`${id}-title`}
             descriptionId={`${id}-description`}
           />
-          <div
+          <ScrollableRegion
             className="chat-transcript"
             ref={transcript}
-            tabIndex={0}
-            role="region"
-            aria-label="Conversación con Flujario AI"
+            label="Conversación con Flujario AI"
           >
             <div className="chat-welcome">
               <span className="chat-eyebrow">TUS FINANZAS, MÁS CLARAS</span>
@@ -416,7 +416,7 @@ export function FloatingChatbot({
                 )}
               </div>
             )}
-          </div>
+          </ScrollableRegion>
           <div className="chat-bottom">
             <ChatUsageCounter usage={usage} preview={preview} />
             <ChatInput

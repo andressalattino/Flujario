@@ -20,12 +20,16 @@ export function FxRibbon({
   dollar: QuoteSeries;
   onDollar: (series: QuoteSeries) => void;
 }) {
-  const fetcher = useFetcher<Pick<Snapshot, "quotes" | "previousQuotes" | "quoteState">>();
-  const revalidator = useRevalidator();
-  const data = fetcher.data ?? snapshot;
+  const {
+    data: loaded,
+    load,
+    state,
+  } = useFetcher<Pick<Snapshot, "quotes" | "previousQuotes" | "quoteState">>();
+  const { revalidate, state: revalidation } = useRevalidator();
+  const data = loaded ?? snapshot;
   useEffect(() => {
-    if (!preview) fetcher.load("/app/cotizaciones/datos");
-  }, [preview]);
+    if (!preview) void load("/app/cotizaciones/datos");
+  }, [preview, load]);
   useEffect(() => {
     const refresh = () => {
       const pending =
@@ -34,14 +38,14 @@ export function FxRibbon({
         Date.now() - Date.parse(data.quoteState.lastAttemptAt) < 30000;
       if (
         document.visibilityState === "visible" &&
-        fetcher.state === "idle" &&
-        revalidator.state === "idle" &&
+        state === "idle" &&
+        revalidation === "idle" &&
         (pending ||
           !data.quoteState.nextAttemptAt ||
           Date.now() >= Date.parse(data.quoteState.nextAttemptAt))
       ) {
-        if (preview) revalidator.revalidate();
-        else fetcher.load("/app/cotizaciones/datos");
+        if (preview) void revalidate();
+        else void load("/app/cotizaciones/datos");
       }
     };
     const timer = window.setInterval(() => {
@@ -52,7 +56,7 @@ export function FxRibbon({
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [preview, data.quoteState, fetcher.state, revalidator.state]);
+  }, [preview, data.quoteState, state, revalidation, load, revalidate]);
   const definitions: [QuoteSeries, string, string][] = [
     [dollar, "USD", "Dólar"],
     ["eur", "EUR", "Euro"],
@@ -133,7 +137,7 @@ export function FxRibbon({
           DolarApi
         </a>
         .{" "}
-        {fetcher.state !== "idle" || revalidator.state !== "idle"
+        {state !== "idle" || revalidation !== "idle"
           ? "Consultando referencias…"
           : data.quoteState.status === "error" || data.quoteState.status === "partial"
             ? "La actualización fue incompleta; revisá las fechas."

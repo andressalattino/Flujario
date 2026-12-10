@@ -43,10 +43,14 @@ export function plainFeedText(value: string, limit: number) {
         ? String.fromCodePoint(point)
         : "";
     });
-  return result
+  const text = result
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/<[^>]*>/g, " ");
+  return Array.from(text, (character) => {
+    const code = character.charCodeAt(0);
+    return code < 32 || code === 127 ? " " : character;
+  })
+    .join("")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, limit);
