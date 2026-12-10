@@ -43,7 +43,7 @@ export default function Home() {
         <div className="site-header-actions">
           <ThemePicker />
           <Button asChild size="sm">
-            <Link to="/iniciar-sesion">
+            <Link to="/ingresar-con-google">
               Iniciar sesión <ArrowUpRight />
             </Link>
           </Button>
@@ -360,9 +360,12 @@ export default function Home() {
       <footer className="site-footer container">
         <Brand compact />
         <span>Tu dinero, a tu ritmo.</span>
-        <Link to="/iniciar-sesion">
-          Iniciar sesión <ArrowUpRight size={14} />
-        </Link>
+        <nav className="site-footer-links" aria-label="Enlaces de Flujario">
+          <Link to="/privacidad">Privacidad</Link>
+          <Link to="/ingresar-con-google">
+            Iniciar sesión <ArrowUpRight size={14} />
+          </Link>
+        </nav>
         <small>
           Flujario es una herramienta de registro. No brinda asesoramiento de inversión.
         </small>

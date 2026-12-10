@@ -5,6 +5,7 @@ import { expect, it, vi } from "vitest";
 import Home from "../app/routes/home";
 import { ProductPreview } from "../app/components/landing/product-preview";
 import { ThemeProvider } from "../app/components/theme";
+import PrivacyPage from "../app/routes/privacy";
 
 it("la portada sirve contenido completo sin JavaScript, sesión ni consultas de datos", () => {
   const fetcher = vi
@@ -18,6 +19,8 @@ it("la portada sirve contenido completo sin JavaScript, sesión ni consultas de 
     expect(html).toContain("Que un vencimiento");
     expect(html).toContain("Preguntas");
     expect(html).toContain('href="/crear-cuenta"');
+    expect(html.match(/href="\/ingresar-con-google"/g)).toHaveLength(2);
+    expect(html).toContain('href="/privacidad"');
     expect(html).not.toContain("data-reveal-state");
     expect(html).not.toMatch(/panel-.*\.(jpg|png)/);
     expect(html).not.toContain("/app/cotizaciones/datos");
@@ -31,6 +34,20 @@ it("la portada sirve contenido completo sin JavaScript, sesión ni consultas de 
   } finally {
     fetcher.mockRestore();
   }
+});
+
+it("la política muestra el responsable y el contacto sin requerir sesión", () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(ThemeProvider, null, createElement(PrivacyPage)),
+    ),
+  );
+  expect(html).toContain("Política de privacidad");
+  expect(html).toContain("Responsable de los datos");
+  expect(html).toContain("Mendoza, Argentina");
+  expect(html).toContain('href="mailto:');
 });
 
 it.each([

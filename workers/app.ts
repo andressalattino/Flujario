@@ -58,14 +58,12 @@ export default {
           console.info("news_sync", result);
           // En local también recupera el corte del lunes si el servidor estaba cerrado.
           // La publicación existente es inmutable; nunca se arma una semana móvil.
-          if (import.meta.env.DEV) await publishWeeklyNews(db, now, sources);
+          const weeklyRelease =
+            now.getUTCDay() === 1 && now.getUTCHours() === 13 && now.getUTCMinutes() === 0;
+          if (import.meta.env.DEV || weeklyRelease) {
+            console.info("news_weekly", await publishWeeklyNews(db, now, sources));
+          }
         }),
-      );
-    else if (event.cron === "0 13 * * MON")
-      ctx.waitUntil(
-        syncNews(db, now, fetch, sources)
-          .then(() => publishWeeklyNews(db, now, sources))
-          .then((result) => console.info("news_weekly", result)),
       );
     else if (event.cron === "0 13 * * *") ctx.waitUntil(extendPaymentOccurrences(db));
   },

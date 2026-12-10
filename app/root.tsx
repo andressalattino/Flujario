@@ -27,8 +27,8 @@ export const middleware: Route.MiddlewareFunction[] = [
       authorizedParties: [new URL(args.request.url).origin],
       signInUrl: "/iniciar-sesion",
       signUpUrl: "/crear-cuenta",
-      signInFallbackRedirectUrl: "/app",
-      signUpFallbackRedirectUrl: "/app",
+      signInForceRedirectUrl: "/app",
+      signUpForceRedirectUrl: "/app",
     })(args, next);
   },
 ];
@@ -76,8 +76,8 @@ export default function App({ loaderData }: Route.ComponentProps) {
       }}
       signInUrl="/iniciar-sesion"
       signUpUrl="/crear-cuenta"
-      signInFallbackRedirectUrl="/app"
-      signUpFallbackRedirectUrl="/app"
+      signInForceRedirectUrl="/app"
+      signUpForceRedirectUrl="/app"
     >
       <Outlet />
     </ClerkProvider>

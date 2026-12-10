@@ -16,7 +16,7 @@ import { validateSection } from "~/lib/sections";
 import { FORM_TOO_LARGE, MAX_FORM_BYTES, readBoundedForm } from "~/lib/form.server";
 import { refreshQuoteCache } from "~/services/quotes.server";
 import { readNewsOverview, readNewsPage } from "~/db/news.server";
-import { newsQueryFromUrl } from "~/domain/news";
+import { newsQueryFromUrl, type NewsQuery } from "~/domain/news";
 import { newsSourcesForEnvironment } from "~/data/news-sources";
 import { readMarkets } from "~/db/markets.server";
 import { readStatisticsPage } from "~/db/statements.server";
@@ -43,7 +43,7 @@ export async function loader(args: Route.LoaderArgs) {
   if (section === "resumen" || section === "noticias")
     snapshot.news = await readNewsOverview(db, userId, new Date(), sources);
   if (section === "noticias") {
-    let query;
+    let query: NewsQuery;
     try {
       query = newsQueryFromUrl(new URL(args.request.url).searchParams);
     } catch {

@@ -19,27 +19,30 @@ afterEach(() => {
   vi.clearAllMocks();
   vi.unstubAllEnvs();
 });
-async function run(cron: string) {
+async function run(cron: string, timestamp = "2026-11-16T13:00:00Z") {
   const pending: Promise<unknown>[] = [];
   await worker.scheduled(
-    { cron, scheduledTime: Date.parse("2026-11-16T13:00:00Z") } as ScheduledController,
+    { cron, scheduledTime: Date.parse(timestamp) } as ScheduledController,
     { DB: {} as D1Database },
     { waitUntil: (value: Promise<unknown>) => pending.push(value) } as unknown as ExecutionContext,
   );
   await Promise.all(pending);
 }
-it("el cron de 30 minutos sincroniza noticias y no modifica pagos", async () => {
-  vi.stubEnv("DEV", false);
-  await run("*/30 * * * *");
-  expect(syncNews).toHaveBeenCalledWith(
-    {},
-    new Date("2026-11-16T13:00:00Z"),
-    fetch,
-    newsSourcesForEnvironment(false),
-  );
-  expect(extendPaymentOccurrences).not.toHaveBeenCalled();
-  expect(publishWeeklyNews).not.toHaveBeenCalled();
-});
+it.each(["2026-11-16T13:30:00Z", "2026-11-17T13:00:00Z"])(
+  "a las %s el cron de noticias sincroniza sin publicar la semana ni modificar pagos",
+  async (timestamp) => {
+    vi.stubEnv("DEV", false);
+    await run("*/30 * * * *", timestamp);
+    expect(syncNews).toHaveBeenCalledWith(
+      {},
+      new Date(timestamp),
+      fetch,
+      newsSourcesForEnvironment(false),
+    );
+    expect(extendPaymentOccurrences).not.toHaveBeenCalled();
+    expect(publishWeeklyNews).not.toHaveBeenCalled();
+  },
+);
 it("en desarrollo usa el lector local sin dar permisos de publicación", async () => {
   vi.stubEnv("DEV", true);
   await run("*/30 * * * *");
@@ -59,7 +62,8 @@ it("en desarrollo usa el lector local sin dar permisos de publicación", async (
   );
 });
 it("el lunes publica la semana después de sincronizar", async () => {
-  await run("0 13 * * MON");
+  vi.stubEnv("DEV", false);
+  await run("*/30 * * * *");
   expect(syncNews).toHaveBeenCalledTimes(1);
   expect(publishWeeklyNews).toHaveBeenCalledTimes(1);
   expect(vi.mocked(syncNews).mock.invocationCallOrder[0]).toBeLessThan(

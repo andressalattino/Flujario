@@ -5,6 +5,8 @@ import { requireUser, requireSameOrigin } from "../app/lib/auth.server";
 import { readBoundedForm } from "../app/lib/form.server";
 import { operationSchema } from "../app/domain/validation";
 import { getAuth } from "@clerk/react-router/server";
+import { loader as signInLoader } from "../app/routes/sign-in";
+import { loader as signUpLoader } from "../app/routes/sign-up";
 import { loader as quoteLoader } from "../app/routes/quote-data";
 import { loader as newsLoader, action as newsAction } from "../app/routes/news-data";
 import { loader as marketLoader, action as marketAction } from "../app/routes/market-data";
@@ -40,6 +42,24 @@ it("requiere sesión del servidor y no confía en el navegador", async () => {
 it("utiliza el identificador verificado por Clerk", async () => {
   vi.mocked(getAuth).mockResolvedValue({ userId: "verified-user" } as never);
   expect(await requireUser(args())).toBe("verified-user");
+});
+it("el ingreso conserva el formulario para quien no tiene una sesión activa", async () => {
+  vi.mocked(getAuth).mockResolvedValue({ userId: null } as never);
+  const requestArgs = args();
+  await expect(signInLoader(requestArgs)).resolves.toEqual({ enabled: true });
+  expect(getAuth).toHaveBeenCalledWith(requestArgs, { treatPendingAsSignedOut: true });
+  vi.mocked(getAuth).mockClear();
+  await expect(signInLoader(args(false))).resolves.toEqual({ enabled: false });
+  expect(getAuth).not.toHaveBeenCalled();
+});
+it.each([
+  ["ingreso", signInLoader],
+  ["registro", signUpLoader],
+] as const)("una sesión verificada en %s va directamente al panel", async (_page, load) => {
+  vi.mocked(getAuth).mockResolvedValue({ userId: "verified-user" } as never);
+  const response = await load(args()).catch((error: unknown) => error);
+  expect(response).toMatchObject({ status: 302 });
+  expect((response as Response).headers.get("Location")).toBe("/app");
 });
 it("la ruta de referencias para el formulario comprueba sesión antes de usar la base o el proveedor", async () => {
   vi.mocked(getAuth).mockResolvedValue({ userId: null } as never);

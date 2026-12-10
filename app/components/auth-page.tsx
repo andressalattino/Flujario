@@ -1,9 +1,18 @@
 import { SignIn, SignUp } from "@clerk/react-router";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Brand } from "./brand";
 import { ThemePicker } from "./theme";
 import { ArrowLeft, LockKeyhole } from "lucide-react";
-export function AuthPage({ enabled, signup = false }: { enabled: boolean; signup?: boolean }) {
+export function AuthPage({
+  enabled,
+  signup = false,
+  children,
+}: {
+  enabled: boolean;
+  signup?: boolean;
+  children?: ReactNode;
+}) {
   return (
     <main className="auth-layout">
       <aside className="auth-aside">
@@ -25,25 +34,31 @@ export function AuthPage({ enabled, signup = false }: { enabled: boolean; signup
         <div className="auth-theme">
           <ThemePicker />
         </div>
-        {enabled ? (
-          signup ? (
-            <SignUp routing="path" path="/crear-cuenta" signInUrl="/iniciar-sesion" />
+        <div className="grid min-w-0 justify-items-center gap-4">
+          {enabled ? (
+            (children ??
+            (signup ? (
+              <SignUp routing="path" path="/crear-cuenta" signInUrl="/iniciar-sesion" />
+            ) : (
+              <SignIn routing="path" path="/iniciar-sesion" signUpUrl="/crear-cuenta" />
+            )))
           ) : (
-            <SignIn routing="path" path="/iniciar-sesion" signUpUrl="/crear-cuenta" />
-          )
-        ) : (
-          <div className="auth-pending">
-            <LockKeyhole size={28} strokeWidth={1.2} />
-            <h2>Tu espacio está en preparación.</h2>
-            <p>
-              El inicio de sesión todavía no está habilitado. Pronto vas a poder crear tu cuenta y
-              organizar tus finanzas.
-            </p>
-            <Link to="/" className="text-link">
-              Conocer Flujario ↗
-            </Link>
-          </div>
-        )}
+            <div className="auth-pending">
+              <LockKeyhole size={28} strokeWidth={1.2} />
+              <h2>Tu espacio está en preparación.</h2>
+              <p>
+                El inicio de sesión todavía no está habilitado. Pronto vas a poder crear tu cuenta y
+                organizar tus finanzas.
+              </p>
+              <Link to="/" className="text-link">
+                Conocer Flujario ↗
+              </Link>
+            </div>
+          )}
+          <Link to="/privacidad" className="text-link text-sm">
+            Política de privacidad
+          </Link>
+        </div>
       </section>
     </main>
   );

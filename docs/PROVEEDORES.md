@@ -30,14 +30,13 @@ La configuración central vive en `app/data/news-sources.ts`. iProfesional, El E
 
 En producción `newsSourcesForEnvironment(false)` conserva las fuentes pendientes. Un permiso aplicable puede constar en condiciones públicas o en una autorización individual; no se exige siempre una carta. Para un uso público aprobado se documenta su alcance con `publication: "approved"` y `permissionReference`, un enlace o identificador sin secretos ni documentos privados. La disponibilidad del feed por sí sola no acredita cualquier redistribución. Las imágenes y bajadas requieren revisar su alcance por separado.
 
-| Cron UTC       | Argentina            | Función                                                             |
-| -------------- | -------------------- | ------------------------------------------------------------------- |
-| `*/30 * * * *` | Cada media hora      | Consultar fuentes habilitadas y limpiar artículos de más de 15 días |
-| `0 13 * * MON` | Lunes a las 10:00    | Sincronizar y fijar la selección de los siete días anteriores       |
-| `0 13 * * *`   | Cada día a las 10:00 | Extender vencimientos; ya no publica una edición diaria fija        |
-| `0 */3 * * *`  | Cada tres horas      | Conservar la actualización de divisas                               |
+| Cron UTC       | Argentina            | Función                                                                                                                                            |
+| -------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `*/30 * * * *` | Cada media hora      | Consultar fuentes habilitadas y limpiar artículos de más de 15 días. Los lunes a las 10:00 también fija la selección de los siete días anteriores. |
+| `0 13 * * *`   | Cada día a las 10:00 | Extender vencimientos; ya no publica una edición diaria fija                                                                                       |
+| `0 */3 * * *`  | Cada tres horas      | Conservar la actualización de divisas                                                                                                              |
 
-Los [Cron Triggers de Cloudflare](https://developers.cloudflare.com/workers/configuration/cron-triggers/) ejecutan el handler `scheduled` en UTC. Cloudflare no ejecuta sus horarios automáticamente en desarrollo. Por eso `tools/local-schedules-plugin.ts` invoca la API oficial local del Worker al iniciar Vite y cada treinta minutos; se detiene al cerrar el servidor. Usa el puerto efectivo, no modifica D1 directamente ni inicia otro importador. Un fallo de transporte/ejecución se reintenta al minuto. No se desplegó el proyecto ni se crearon recursos remotos.
+Los Cron Triggers de Cloudflare ejecutan el handler `scheduled` en UTC. Cloudflare no ejecuta sus horarios automáticamente en desarrollo. Por eso `tools/local-schedules-plugin.ts` invoca la API oficial local del Worker al iniciar Vite y cada treinta minutos. Usa el puerto efectivo y se detiene al cerrar el servidor. Un fallo de transporte o ejecución se reintenta al minuto. [Documentación de Cloudflare](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
 
 En desarrollo, después de sincronizar también se intenta recuperar la edición del lunes correspondiente. Su rango sigue siendo los siete días anteriores al lunes a las 10:00 y una edición existente nunca cambia. Si el RSS no trae historial suficiente, la selección semanal queda vacía hasta que existan artículos del período; no se rellenan con noticias posteriores al corte.
 
