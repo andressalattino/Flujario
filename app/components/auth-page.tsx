@@ -1,20 +1,63 @@
 import { SignIn, SignUp, useAuth, useClerk } from "@clerk/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Brand } from "./brand";
 import { ThemePicker } from "./theme";
 import { Button } from "./ui/button";
 import { ArrowLeft, LockKeyhole } from "lucide-react";
 
-function ClerkAuthForm({ signup }: { signup: boolean }) {
-  const { isSignedIn } = useAuth();
+function ClerkAuthForm({
+  signup,
+  showSessionChoices,
+}: {
+  signup: boolean;
+  showSessionChoices: boolean;
+}) {
+  const { isSignedIn, sessionId } = useAuth();
   const clerk = useClerk();
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState(false);
 
   useEffect(() => {
-    if (isSignedIn) window.location.replace(clerk.buildUrlWithAuth("/app"));
-  }, [clerk, isSignedIn]);
+    if (isSignedIn && !showSessionChoices) window.location.replace(clerk.buildUrlWithAuth("/app"));
+  }, [clerk, isSignedIn, showSessionChoices]);
 
-  if (isSignedIn) return <p role="status">Abriendo tu panel de Flujario…</p>;
+  if (switching) return <p role="status">Abriendo el selector de cuentas de Google…</p>;
+  if (isSignedIn) {
+    if (!showSessionChoices) return <p role="status">Abriendo tu panel de Flujario…</p>;
+    return (
+      <div className="auth-pending">
+        <h2>Tu sesión está activa</h2>
+        <div className="grid gap-3">
+          <Button asChild>
+            <Link reloadDocument to="/app">
+              Ir a mi Resumen
+            </Link>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!clerk.loaded}
+            onClick={() => {
+              setSwitchError(false);
+              setSwitching(true);
+              void clerk.signOut({ sessionId, redirectUrl: "/ingresar-con-google" }).catch(() => {
+                setSwitching(false);
+                setSwitchError(true);
+              });
+            }}
+          >
+            Usar otra cuenta de Google
+          </Button>
+        </div>
+        {switchError && (
+          <p className="mt-3" role="alert">
+            No pudimos cambiar de cuenta. Volvé a intentarlo.
+          </p>
+        )}
+      </div>
+    );
+  }
 
   const fallback = (
     <div className="auth-pending">
@@ -46,10 +89,12 @@ function ClerkAuthForm({ signup }: { signup: boolean }) {
 export function AuthPage({
   enabled,
   signup = false,
+  showSessionChoices = false,
   children,
 }: {
   enabled: boolean;
   signup?: boolean;
+  showSessionChoices?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -75,7 +120,7 @@ export function AuthPage({
         </div>
         <div className="grid min-w-0 justify-items-center gap-4">
           {enabled ? (
-            (children ?? <ClerkAuthForm signup={signup} />)
+            (children ?? <ClerkAuthForm signup={signup} showSessionChoices={showSessionChoices} />)
           ) : (
             <div className="auth-pending">
               <LockKeyhole size={28} strokeWidth={1.2} />

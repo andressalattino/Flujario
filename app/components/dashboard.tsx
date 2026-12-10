@@ -441,13 +441,30 @@ export function Dashboard({
             <div className="onboarding-panel">
               <span className="eyebrow">EL PRIMER PASO</span>
               <h2>Empecemos por donde estás hoy.</h2>
-              <p>
-                Podés cargar cuánto tenés en pesos y en dólares, o comenzar en cero. Después, sólo
-                necesitás anotar lo que entra y lo que sale.
-              </p>
-              <Button onClick={() => open("setup")}>
-                Configurar mis saldos <ArrowRight />
-              </Button>
+              <p>Empezá con $0 en pesos y en dólares o ingresá los saldos que ya tenés.</p>
+              <fetcher.Form
+                method="post"
+                action={`${base}/${section}`}
+                onSubmit={submitPreview}
+                className="flex flex-wrap items-center gap-3"
+              >
+                <input type="hidden" name="intent" value="setup" />
+                <input type="hidden" name="ars" value="0" />
+                <input type="hidden" name="usd" value="0" />
+                <input type="hidden" name="arsOpeningDate" value={snapshot.asOf} />
+                <input type="hidden" name="usdOpeningDate" value={snapshot.asOf} />
+                <Button type="submit" disabled={pending}>
+                  Empezar en cero <ArrowRight />
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => open("setup")}
+                >
+                  Cargar mis saldos
+                </Button>
+              </fetcher.Form>
             </div>
           ) : (
             <>

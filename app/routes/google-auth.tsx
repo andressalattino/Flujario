@@ -41,6 +41,7 @@ function GoogleFlow({
     void signIn
       .sso({
         strategy: "oauth_google",
+        oidcPrompt: "select_account",
         redirectUrl: "/app",
         redirectCallbackUrl: callbackPath,
       })
